@@ -5,8 +5,8 @@ kind: ip
 lang: bsv
 identity:
   slug: dvp-tapeout-bsv
-  display_name: Dvp
-  summary: One sentence saying what this block does.
+  display_name: DVP
+  summary: 'A parallel (DVP) camera interface.'
   category: peripheral
   subcategories:
   - dvp
