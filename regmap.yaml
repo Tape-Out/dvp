@@ -1,19 +1,82 @@
 ip: dvp
 contract: { aw: 8, dw: 32 }
-base: 0x10000000
+base: 0x0
 size: 0x100
-params: [dataWidth]
+params: []
 
 regs:
   - name: ctrl
     offset: 0x00
-    desc: control
-    fields: [ { name: enable, bits: "0:0", sw: rw, hw: r, reset: 0 } ]
-  - name: data
+    desc: enable, IRQ enable, sync polarity, ROI, packer and FIFO clear
+    fields:
+      - { name: en,       bits: "0:0", sw: rw, hw: r, reset: 0 }
+      - { name: irq_en,   bits: "1:1", sw: rw, hw: r, reset: 0 }
+      - { name: vs_pol,   bits: "2:2", sw: rw, hw: r, reset: 0 }
+      - { name: hs_pol,   bits: "3:3", sw: rw, hw: r, reset: 0 }
+      - { name: roi_en,   bits: "4:4", sw: rw, hw: r, reset: 0 }
+      - { name: pack_en,  bits: "5:5", sw: rw, hw: r, reset: 0 }
+      - { name: fifo_clr, bits: "6:6", sw: w,  hw: na, swmod: true, wrdata: true, reset: 0 }
+
+  - name: roi_x
     offset: 0x04
-    desc: value written by software
-    fields: [ { name: val, width: dataWidth, sw: rw, hw: r, reset: 0 } ]
-  - name: mirror
+    desc: ROI horizontal bounds [x1:x0]
+    fields:
+      - { name: x0, bits: "15:0",  sw: rw, hw: r, reset: 0 }
+      - { name: x1, bits: "31:16", sw: rw, hw: r, reset: 65535 }
+
+  - name: roi_y
     offset: 0x08
-    desc: data while enabled, zero otherwise
-    fields: [ { name: val, width: dataWidth, sw: r, hw: w, volatile: true } ]
+    desc: ROI vertical bounds [y1:y0]
+    fields:
+      - { name: y0, bits: "15:0",  sw: rw, hw: r, reset: 0 }
+      - { name: y1, bits: "31:16", sw: rw, hw: r, reset: 65535 }
+
+  - name: pixel
+    offset: 0x0C
+    desc: head word of pixel FIFO
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+
+  - name: pix_cnt
+    offset: 0x10
+    desc: captured pixels in current/last frame
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+
+  - name: line_cnt
+    offset: 0x14
+    desc: captured lines in current/last frame
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+
+  - name: sts
+    offset: 0x18
+    desc: FIFO status and W1C frame/overflow interrupts
+    fields:
+      - { name: fifo_cnt,   bits: "7:0",   sw: r,  hw: w, volatile: true }
+      - { name: fifo_empty, bits: "8:8",   sw: r,  hw: w, volatile: true }
+      - { name: fifo_full,  bits: "9:9",   sw: r,  hw: w, volatile: true }
+      - { name: frame_done, bits: "10:10", sw: rw, onwrite: woclr, hw: r, hwset: true, stickybit: true, reset: 0 }
+      - { name: fifo_ovf,   bits: "11:11", sw: rw, onwrite: woclr, hw: r, hwset: true, stickybit: true, reset: 0 }
+
+  - name: fifo_pop
+    offset: 0x1C
+    desc: write 1 to pop head word from pixel FIFO
+    fields: [ { name: val, bits: "0:0", sw: w, hw: na, swmod: true, wrdata: true, reset: 0 } ]
+
+  - name: irq_set
+    offset: 0x20
+    desc: write 1 to inject software interrupt
+    fields: [ { name: val, bits: "0:0", sw: w, hw: na, swmod: true, wrdata: true, reset: 0 } ]
+
+  - name: arch_id
+    offset: 0xF4
+    desc: architecture identifier
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+
+  - name: cap
+    offset: 0xF8
+    desc: hardware capability mask
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+
+  - name: version
+    offset: 0xFC
+    desc: IP version
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
